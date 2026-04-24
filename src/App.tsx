@@ -138,19 +138,36 @@ const App: React.FC = () => {
         {apiSearchLoading && <p>Mencari...</p>}
         {apiSearchError && <p style={{ color: 'red' }}>{apiSearchError}</p>}
         {apiSearchResult && (
-          <div className="card" style={{ maxWidth: '220px', marginTop: '10px' }}>
-            <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${apiSearchResult.id}.png`} alt={apiSearchResult.name} />
-            <h3>{apiSearchResult.name.toUpperCase()}</h3>
-            <p>Tipe: {apiSearchResult.types.join(', ')}</p>
-            <div className="stats-container" style={{ textAlign: 'left', fontSize: '0.85em', margin: '10px 0' }}>
-              <div><strong>HP:</strong> {apiSearchResult.stats.hp}</div>
-              <div><strong>Attack:</strong> {apiSearchResult.stats.attack}</div>
-              <div><strong>Defense:</strong> {apiSearchResult.stats.defense}</div>
-              <div><strong>Sp. Attack:</strong> {apiSearchResult.stats['special-attack']}</div>
-              <div><strong>Sp. Defense:</strong> {apiSearchResult.stats['special-defense']}</div>
-              <div><strong>Speed:</strong> {apiSearchResult.stats.speed}</div>
+          <div className="api-result-wrapper">
+            <div className="api-result-card">
+              <div className="card-header">
+                <img
+                  src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${apiSearchResult.id}.png`}
+                  alt={apiSearchResult.name}
+                />
+                <div>
+                  <div className="card-id">#{String(apiSearchResult.id).padStart(3, '0')}</div>
+                  <h3>{apiSearchResult.name.toUpperCase()}</h3>
+                  <div className="type-badges">
+                    {apiSearchResult.types.map(t => (
+                      <span key={t} className={`type-badge type-${t}`}>{t}</span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="stats-container">
+                {[['HP', apiSearchResult.stats.hp], ['Attack', apiSearchResult.stats.attack], ['Defense', apiSearchResult.stats.defense], ['Sp.Atk', apiSearchResult.stats['special-attack']], ['Sp.Def', apiSearchResult.stats['special-defense']], ['Speed', apiSearchResult.stats.speed]].map(([label, val]) => (
+                  <div className="stat-row" key={String(label)}>
+                    <span className="stat-label">{label}</span>
+                    <div className="stat-bar-bg">
+                      <div className="stat-bar-fill" style={{ width: `${Math.min(100, Math.round((Number(val) / 255) * 100))}%` }} />
+                    </div>
+                    <span className="stat-value">{val}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="power-score">⚡ Power Score: {Object.values(apiSearchResult.stats).reduce((a, b) => a + b, 0)}</div>
             </div>
-            <strong>Power Score: {Object.values(apiSearchResult.stats).reduce((a, b) => a + b, 0)}</strong>
           </div>
         )}
       </div>
@@ -220,33 +237,33 @@ const App: React.FC = () => {
 
       List Pokemon :
       <div className="pokemon-grid">
-  {sortedAndFilteredData.map(p => (
-    <div key={p.id} className={`card ${compareList.find(c => c.id === p.id) ? 'selected-card' : ''}`}>
-      <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${p.id}.png`} alt={p.name} />
-      <h3>{p.name.toUpperCase()}</h3>
-      <p>Tipe: {p.types.join(', ')}</p>
-      
-    
-      <div className="stats-container" style={{ textAlign: 'left', fontSize: '0.85em', margin: '10px 0' }}>
-        <div><strong>HP:</strong> {p.stats.hp}</div>
-        <div><strong>Attack:</strong> {p.stats.attack}</div>
-        <div><strong>Defense:</strong> {p.stats.defense}</div>
-        <div><strong>Sp. Attack:</strong> {p.stats['special-attack']}</div>
-        <div><strong>Sp. Defense:</strong> {p.stats['special-defense']}</div>
-        <div><strong>Speed:</strong> {p.stats.speed}</div>
+        {sortedAndFilteredData.map(p => (
+          <div key={p.id} className={`card ${compareList.find(c => c.id === p.id) ? 'selected-card' : ''}`}>
+            <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${p.id}.png`} alt={p.name} />
+            <h3>{p.name.toUpperCase()}</h3>
+            <div className="type-badges">
+              {p.types.map(t => (
+                <span key={t} className={`type-badge type-${t}`}>{t}</span>
+              ))}
+            </div>
+            <div className="stats-container">
+              {[['HP', p.stats.hp], ['ATK', p.stats.attack], ['DEF', p.stats.defense], ['SpA', p.stats['special-attack']], ['SpD', p.stats['special-defense']], ['SPD', p.stats.speed]].map(([label, val]) => (
+                <div className="stat-row" key={String(label)}>
+                  <span className="stat-label">{label}</span>
+                  <div className="stat-bar-bg">
+                    <div className="stat-bar-fill" style={{ width: `${Math.min(100, Math.round((Number(val) / 255) * 100))}%` }} />
+                  </div>
+                  <span className="stat-value">{val}</span>
+                </div>
+              ))}
+            </div>
+            <div className="power-score">⚡ {Object.values(p.stats).reduce((a, b) => a + b, 0)}</div>
+            <button onClick={() => toggleCompare(p)} className="btn-compare">
+              {compareList.find(c => c.id === p.id) ? 'Batal' : 'Bandingkan'}
+            </button>
+          </div>
+        ))}
       </div>
-      {/* // ====================================================== */}
-
-      <strong>Power Score: {Object.values(p.stats).reduce((a, b) => a + b, 0)}</strong>
-      
-      <div style={{marginTop: '10px'}}>
-         <button onClick={() => toggleCompare(p)} className="btn-compare">
-           {compareList.find(c => c.id === p.id) ? 'Batal' : 'Bandingkan'}
-         </button>
-      </div>
-    </div>
-  ))}
-</div>
 
      Perbandingan :
       <div className="comparison-container">
@@ -273,7 +290,7 @@ const App: React.FC = () => {
                     </td>
                   </tr>
                 ))}
-                <tr style={{ fontWeight: 'bold', backgroundColor: '#f9f9f9' }}>
+                <tr style={{ fontWeight: 'bold', backgroundColor: '#f9f9f9', color: '#1a1d2e' }}>
                   <td>TOTAL POWER</td>
                   <td>{Object.values(compareList[0].stats).reduce((a,b) => a+b, 0)}</td>
                   <td>{Object.values(compareList[1].stats).reduce((a,b) => a+b, 0)}</td>
