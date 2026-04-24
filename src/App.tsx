@@ -279,8 +279,8 @@ const App: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {Object.keys(compareList[0].stats).map(stat => (
-                  <tr key={stat}>
+                {Object.keys(compareList[0].stats).map((stat, index) => (
+                  <tr key={stat} className={index % 2 !== 0 ? 'bg-red-100 text-red-600' : ''}>
                     <td>{stat.replace('-', ' ').toUpperCase()}</td>
                     <td className={compareList[0].stats[stat] > compareList[1].stats[stat] ? 'win' : ''}>
                       {compareList[0].stats[stat]}
