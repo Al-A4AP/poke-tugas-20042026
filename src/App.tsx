@@ -15,6 +15,15 @@ const App: React.FC = () => {
   const [filterType, setFilterType] = useState('');
   const [minHP, setMinHP] = useState(0);
 
+  // State search lokal (dari data yang sudah ditampilkan)
+  const [searchLocal, setSearchLocal] = useState('');
+
+  // State search dari API
+  const [searchAPI, setSearchAPI] = useState('');
+  const [apiSearchResult, setApiSearchResult] = useState<Pokemon | null>(null);
+  const [apiSearchLoading, setApiSearchLoading] = useState(false);
+  const [apiSearchError, setApiSearchError] = useState('');
+
   // state perbandingan pokemon
   const [compareList, setCompareList] = useState<Pokemon[]>([]);
 
@@ -23,7 +32,7 @@ const App: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch('https://pokeapi.co/api/v2/pokemon?limit=10');
+        const response = await fetch('https://pokeapi.co/api/v2/pokemon?limit=20');
         const data = await response.json();
         
         const details = await Promise.all(
@@ -57,17 +66,44 @@ const App: React.FC = () => {
     }
   };
 
-  // Sorting dan filtering berdasarkan Base Exp / Total Stat
+  // Fungsi search pokemon dari API
+  const handleAPISearch = async () => {
+    const query = searchAPI.trim().toLowerCase();
+    if (!query) return;
+    setApiSearchLoading(true);
+    setApiSearchError('');
+    setApiSearchResult(null);
+    try {
+      const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${query}`);
+      if (!res.ok) throw new Error('Pokemon tidak ditemukan');
+      const detail = await res.json();
+      const found: Pokemon = {
+        id: detail.id,
+        name: detail.name,
+        types: detail.types.map((t: any) => t.type.name),
+        stats: detail.stats.reduce((acc: any, s: any) => ({ ...acc, [s.stat.name]: s.base_stat }), {}),
+        base_experience: detail.base_experience,
+      };
+      setApiSearchResult(found);
+    } catch {
+      setApiSearchError('Pokemon tidak ditemukan. Coba nama lain.');
+    } finally {
+      setApiSearchLoading(false);
+    }
+  };
+
+  // Sorting dan filtering berdasarkan Base Exp / Total Stat + search lokal
   const sortedAndFilteredData = useMemo(() => {
     return pokemonList
       .filter(p => (filterType ? p.types.includes(filterType) : true))
       .filter(p => p.stats.hp >= minHP)
+      .filter(p => p.name.toLowerCase().includes(searchLocal.toLowerCase()))
       .sort((a, b) => {
         const scoreA = a.base_experience / Object.values(a.stats).reduce((sum, s) => sum + s, 0);
         const scoreB = b.base_experience / Object.values(b.stats).reduce((sum, s) => sum + s, 0);
         return scoreB - scoreA;
       });
-  }, [pokemonList, filterType, minHP]);
+  }, [pokemonList, filterType, minHP, searchLocal]);
 
   const topPokemon = useMemo(() => {
     if (sortedAndFilteredData.length === 0) return null;
@@ -82,8 +118,58 @@ const App: React.FC = () => {
   return (
     <div className="container">
       <h1>DATA POKEMON</h1>
-     
-      Pilih Tipe & MInimal HP Pokemon :
+
+      {/* ===== SEARCH DARI API ===== */}
+      <div className="controls" style={{ marginBottom: '10px' }}>
+        <strong>🔍 Cari Pokemon dari API:</strong>
+        <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
+          <input
+            type="text"
+            placeholder="Masukkan nama pokemon (contoh: pikachu)"
+            value={searchAPI}
+            onChange={e => setSearchAPI(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleAPISearch()}
+            style={{ flex: 1, padding: '6px 10px', borderRadius: '6px', border: '1px solid #ccc' }}
+          />
+          <button onClick={handleAPISearch} className="btn-compare">
+            Cari
+          </button>
+        </div>
+        {apiSearchLoading && <p>Mencari...</p>}
+        {apiSearchError && <p style={{ color: 'red' }}>{apiSearchError}</p>}
+        {apiSearchResult && (
+          <div className="card" style={{ maxWidth: '220px', marginTop: '10px' }}>
+            <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${apiSearchResult.id}.png`} alt={apiSearchResult.name} />
+            <h3>{apiSearchResult.name.toUpperCase()}</h3>
+            <p>Tipe: {apiSearchResult.types.join(', ')}</p>
+            <div className="stats-container" style={{ textAlign: 'left', fontSize: '0.85em', margin: '10px 0' }}>
+              <div><strong>HP:</strong> {apiSearchResult.stats.hp}</div>
+              <div><strong>Attack:</strong> {apiSearchResult.stats.attack}</div>
+              <div><strong>Defense:</strong> {apiSearchResult.stats.defense}</div>
+              <div><strong>Sp. Attack:</strong> {apiSearchResult.stats['special-attack']}</div>
+              <div><strong>Sp. Defense:</strong> {apiSearchResult.stats['special-defense']}</div>
+              <div><strong>Speed:</strong> {apiSearchResult.stats.speed}</div>
+            </div>
+            <strong>Power Score: {Object.values(apiSearchResult.stats).reduce((a, b) => a + b, 0)}</strong>
+          </div>
+        )}
+      </div>
+
+      {/* ===== SEARCH LOKAL ===== */}
+      <div className="controls" style={{ marginBottom: '10px' }}>
+        <strong>🔎 Cari di Data yang Ditampilkan:</strong>
+        <div style={{ marginTop: '6px' }}>
+          <input
+            type="text"
+            placeholder="Cari nama pokemon..."
+            value={searchLocal}
+            onChange={e => setSearchLocal(e.target.value)}
+            style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #ccc', boxSizing: 'border-box' }}
+          />
+        </div>
+      </div>
+
+      Pilih Tipe &amp; MInimal HP Pokemon :
       <div className="controls">
         <select onChange={(e) => setFilterType(e.target.value)}>
           <option value="">Semua Tipe</option>
